@@ -1,14 +1,34 @@
+async function resolveContentSid(env, auth) {
+  const configured = env.TWILIO_CONTENT_SID ? String(env.TWILIO_CONTENT_SID).trim() : "";
+  if (configured) return configured;
+
+  const listRes = await fetch("https://content.twilio.com/v1/Content?PageSize=20", {
+    headers: { Authorization: `Basic ${auth}` },
+  });
+  if (listRes.ok) {
+    const listData = await listRes.json();
+    const contents = Array.isArray(listData.contents) ? listData.contents : [];
+    if (contents.length > 0 && contents[0].sid) {
+      return contents[0].sid;
+    }
+  }
+  return "";
+}
+
 export async function sendWhatsAppAlert(env, { to, fallbackText }) {
   const cleanPhone = String(to).replace(/\D/g, "");
   const recipient = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
 
   const rawFrom = env.TWILIO_WHATSAPP_FROM ? String(env.TWILIO_WHATSAPP_FROM).trim() : "";
   const fromNumber = rawFrom ? rawFrom : "whatsapp:+17372508034";
-
-  const rawSid = env.TWILIO_CONTENT_SID ? String(env.TWILIO_CONTENT_SID).trim() : "";
-  const contentSid = rawSid ? rawSid : "HXb5b62575e6e4ff6129ad7c8efe1f983e";
-
   const auth = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
+
+  const contentSid = await resolveContentSid(env, auth);
+  if (!contentSid) {
+    throw new Error(
+      "No Twilio ContentSid found. Copy the HX... ContentSid from Twilio Console -> Home -> Send a WhatsApp message (scroll inside the inner white card to Step 3) and save it as TWILIO_CONTENT_SID in Cloudflare."
+    );
+  }
 
   const params = new URLSearchParams();
   params.append("From", fromNumber);
