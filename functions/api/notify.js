@@ -1,10 +1,13 @@
-﻿import { sbFetch } from "../_lib/supabase.js";
+import { sbFetch } from "../_lib/supabase.js";
 import { sendWhatsAppAlert } from "../_lib/whatsapp.js";
 
 export async function onRequestPost({ request, env }) {
   const { token, finderWhatsapp, message } = await request.json();
-  if (!token || !finderWhatsapp || !message) {
-    return Response.json({ error: "All fields are required." }, { status: 400 });
+  const cleanDigits = String(finderWhatsapp || "").replace(/\D/g, "");
+  const normalizedFinder = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+
+  if (!token || normalizedFinder.length < 11 || !message?.trim()) {
+    return Response.json({ error: "Enter a valid 10-digit WhatsApp number and location note." }, { status: 400 });
   }
 
   const rows = await sbFetch(env, `tags?token=eq.${token}&select=*`);
@@ -24,11 +27,12 @@ export async function onRequestPost({ request, env }) {
   }
 
   const alias = `Finder #${Math.floor(10 + Math.random() * 89)}`;
+
   await sbFetch(env, "relay_sessions", {
     method: "POST",
     body: JSON.stringify({
       token: tag.token,
-      finder_whatsapp: finderWhatsapp.trim().slice(0, 15),
+      finder_whatsapp: normalizedFinder,
       finder_alias: alias,
       status: "OPEN",
     }),
@@ -39,11 +43,15 @@ export async function onRequestPost({ request, env }) {
     body: JSON.stringify({ last_alert_at: new Date().toISOString() }),
   });
 
-  const alertText = `ClearTagg Alert (${tag.item_label}): ${alias} (${finderWhatsapp.trim()}) says "${message}".`;
-  await sendWhatsAppAlert(env, { to: tag.owner_whatsapp, fallbackText: alertText });
+  const alertText = `ClearTagg Alert (${tag.item_label}): ${alias} says "${message.trim()}". Reply to this message to chat anonymously (your number stays hidden), or reply BLOCK to ignore.`;
+
+  await sendWhatsAppAlert(env, {
+    to: tag.owner_whatsapp,
+    fallbackText: alertText,
+  });
 
   return Response.json({
     ok: true,
-    info: `Owner notified securely (${alias}).`,
+    info: `Owner notified on WhatsApp (${alias}). Your number stays hidden.`,
   });
 }
