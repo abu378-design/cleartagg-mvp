@@ -131,20 +131,29 @@ function renderFinderHtml(tag) {
   <script>
     document.getElementById('finderForm').onsubmit = async (e) => {
       e.preventDefault();
+      const statusBox = document.getElementById('status');
+      statusBox.innerHTML = '<div style="color:#475569;">Sending alert...</div>';
       const fd = new FormData(e.target);
-      const res = await fetch('/api/notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: '${escapeHtml(tag.token)}',
-          finderWhatsapp: fd.get('finderWhatsapp'),
-          message: fd.get('message')
-        })
-      });
-      const data = await res.json();
-      document.getElementById('status').innerHTML = res.ok
-        ? '<div style="background:#dcfce7;color:#166534;padding:12px;border-radius:8px;"><strong>Alert Sent!</strong> ' + data.info + '</div>'
-        : '<div style="background:#fee2e2;color:#991b1b;padding:12px;border-radius:8px;">' + data.error + '</div>';
+      try {
+        const res = await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token: '${escapeHtml(tag.token)}',
+            finderWhatsapp: fd.get('finderWhatsapp'),
+            message: fd.get('message')
+          })
+        });
+        const rawText = await res.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch (_) { data = { error: rawText }; }
+        const errMsg = data.error ? data.error : 'Server error (' + res.status + ')';
+        statusBox.innerHTML = res.ok
+          ? '<div style="background:#dcfce7;color:#166534;padding:12px;border-radius:8px;"><strong>Alert Sent!</strong> ' + data.info + '</div>'
+          : '<div style="background:#fee2e2;color:#991b1b;padding:12px;border-radius:8px;"><strong>Error:</strong> ' + errMsg + '</div>';
+      } catch (err) {
+        statusBox.innerHTML = '<div style="background:#fee2e2;color:#991b1b;padding:12px;border-radius:8px;"><strong>Network Error:</strong> ' + err.message + '</div>';
+      }
     };
   </script>
 </body>
