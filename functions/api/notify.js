@@ -3,16 +3,24 @@ import { sendWhatsAppAlert } from "../_lib/whatsapp.js";
 
 export async function onRequestPost({ request, env }) {
   const { token, finderWhatsapp, message } = await request.json();
-  const cleanDigits = String(finderWhatsapp || "").replace(/\D/g, "");
+  const rawFinder = finderWhatsapp ? finderWhatsapp : "";
+  const cleanDigits = String(rawFinder).replace(/\D/g, "");
   const normalizedFinder = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
 
-  if (!token || normalizedFinder.length < 11 || !message?.trim()) {
-    return Response.json({ error: "Enter a valid 10-digit WhatsApp number and location note." }, { status: 400 });
+  if (!token) return Response.json({ error: "Missing token." }, { status: 400 });
+  if (normalizedFinder.length < 11) {
+    return Response.json({ error: "Enter a valid 10-digit WhatsApp number." }, { status: 400 });
+  }
+  if (!message?.trim()) {
+    return Response.json({ error: "Please enter a location note." }, { status: 400 });
   }
 
   const rows = await sbFetch(env, `tags?token=eq.${token}&select=*`);
-  if (!rows?.length || !rows[0].is_active) {
-    return Response.json({ error: "Tag inactive or not found." }, { status: 404 });
+  if (!rows?.length) {
+    return Response.json({ error: "Tag not found." }, { status: 404 });
+  }
+  if (!rows[0].is_active) {
+    return Response.json({ error: "Tag is currently inactive." }, { status: 404 });
   }
 
   const tag = rows[0];
