@@ -9,10 +9,13 @@ const twimlOk = () =>
 
 export async function onRequestPost({ request, env }) {
   const formData = await request.formData();
-  const rawFrom = String(formData.get("From") || "");
-  const text = String(formData.get("Body") || "").trim();
+  const fromVal = formData.get("From");
+  const bodyVal = formData.get("Body");
+  const rawFrom = fromVal ? String(fromVal) : "";
+  const text = bodyVal ? String(bodyVal).trim() : "";
 
-  if (!rawFrom || !text) return twimlOk();
+  if (!rawFrom) return twimlOk();
+  if (!text) return twimlOk();
 
   const sender = rawFrom.replace(/\D/g, "");
   const nowIso = new Date().toISOString();
@@ -47,7 +50,8 @@ export async function onRequestPost({ request, env }) {
 
     if (ownerSessions?.length) {
       const s = ownerSessions[0];
-      const matchedTag = ownerTags.find((t) => t.token === s.token) || ownerTags[0];
+      const foundTag = ownerTags.find((t) => t.token === s.token);
+      const matchedTag = foundTag ? foundTag : ownerTags[0];
 
       if (text.toUpperCase() === "BLOCK") {
         await sbFetch(env, `relay_sessions?session_id=eq.${s.session_id}`, {
