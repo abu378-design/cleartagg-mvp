@@ -14,7 +14,10 @@ export async function onRequestGet({ params, env }) {
     `tags?token=eq.${token}&select=token,pack_id,owner_first_name,owner_whatsapp,item_label,return_note,privacy_mode,is_active,packs(is_claimed,sku_type)`
   );
 
-  if (!rows || rows.length === 0) {
+  if (!rows) {
+    return new Response("Tag not found.", { status: 404 });
+  }
+  if (rows.length === 0) {
     return new Response("Tag not found.", { status: 404 });
   }
 
@@ -86,7 +89,8 @@ function renderActivationHtml(tag) {
         document.getElementById('result').innerHTML =
           '<div style="background:#064e3b;padding:12px;border-radius:8px;"><strong>Activated!</strong> Bookmark your Owner Manage Link:<br><a style="color:#6ee7b7;word-break:break-all;" href="' + data.manageUrl + '">' + data.manageUrl + '</a><br><br><button onclick="location.reload()">Preview Finder Scan Page</button></div>';
       } else {
-        alert(data.error || 'Activation failed');
+        const msg = data.error ? data.error : 'Activation failed';
+        alert(msg);
       }
     };
   </script>
