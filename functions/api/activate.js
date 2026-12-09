@@ -1,9 +1,12 @@
-﻿import { sbFetch } from "../_lib/supabase.js";
+import { sbFetch } from "../_lib/supabase.js";
 
 export async function onRequestPost({ request, env }) {
   const { token, firstName, whatsapp, returnNote, privacyMode } = await request.json();
-  if (!token || !firstName || !whatsapp) {
-    return Response.json({ error: "Missing required fields." }, { status: 400 });
+  const cleanDigits = String(whatsapp || "").replace(/\D/g, "");
+  const normalizedPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+
+  if (!token || !firstName || normalizedPhone.length < 11) {
+    return Response.json({ error: "Please enter a valid 10-digit WhatsApp number." }, { status: 400 });
   }
 
   const tags = await sbFetch(env, `tags?token=eq.${token}&select=pack_id,packs(is_claimed,manage_token)`);
@@ -22,7 +25,7 @@ export async function onRequestPost({ request, env }) {
     method: "PATCH",
     body: JSON.stringify({
       owner_first_name: firstName.trim(),
-      owner_whatsapp: whatsapp.trim(),
+      owner_whatsapp: normalizedPhone,
       return_note: (returnNote || "").trim(),
       privacy_mode: privacyMode === "DIRECT" ? "DIRECT" : "MASKED",
     }),
