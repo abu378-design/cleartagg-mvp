@@ -1,4 +1,4 @@
-async function resolveContentSid(env, auth) {
+async function getOrCreateContentSid(env, auth) {
   const configured = env.TWILIO_CONTENT_SID ? String(env.TWILIO_CONTENT_SID).trim() : "";
   if (configured) return configured;
 
@@ -8,11 +8,36 @@ async function resolveContentSid(env, auth) {
   if (listRes.ok) {
     const listData = await listRes.json();
     const contents = Array.isArray(listData.contents) ? listData.contents : [];
-    if (contents.length > 0 && contents[0].sid) {
-      return contents[0].sid;
-    }
+    const existing = contents.find((c) => c.friendly_name === "cleartagg_alert_v1") || contents[0];
+    if (existing?.sid) return existing.sid;
   }
-  return "";
+
+  const createRes = await fetch("https://content.twilio.com/v1/Content", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      friendly_name: "cleartagg_alert_v1",
+      language: "en",
+      variables: {
+        1: "ClearTagg Alert: Item found near main gate.",
+      },
+      types: {
+        "twilio/text": {
+          body: "{{1}}",
+        },
+      },
+    }),
+  });
+
+  const createData = await createRes.json();
+  if (!createRes.ok || !createData.sid) {
+    const reason = createData.message ? createData.message : JSON.stringify(createData);
+    throw new Error(`Twilio template creation failed (${createRes.status}): ${reason}`);
+  }
+  return createData.sid;
 }
 
 export async function sendWhatsAppAlert(env, { to, fallbackText }) {
@@ -23,12 +48,7 @@ export async function sendWhatsAppAlert(env, { to, fallbackText }) {
   const fromNumber = rawFrom ? rawFrom : "whatsapp:+17372508034";
   const auth = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
 
-  const contentSid = await resolveContentSid(env, auth);
-  if (!contentSid) {
-    throw new Error(
-      "No Twilio ContentSid found. Copy the HX... ContentSid from Twilio Console -> Home -> Send a WhatsApp message (scroll inside the inner white card to Step 3) and save it as TWILIO_CONTENT_SID in Cloudflare."
-    );
-  }
+  const contentSid = await getOrCreateContentSid(env, auth);
 
   const params = new URLSearchParams();
   params.append("From", fromNumber);
@@ -37,8 +57,8 @@ export async function sendWhatsAppAlert(env, { to, fallbackText }) {
   params.append(
     "ContentVariables",
     JSON.stringify({
-      1: "ClearTagg Alert",
-      2: fallbackText,
+      1: fallbackText,
+      2: "Reply to chat anonymously or reply BLOCK to ignore.",
     })
   );
 
