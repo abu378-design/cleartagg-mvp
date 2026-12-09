@@ -1,4 +1,4 @@
-﻿import { sbFetch } from "../_lib/supabase.js";
+import { sbFetch } from "../_lib/supabase.js";
 
 const escapeHtml = (str = "") =>
   String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -39,7 +39,7 @@ function renderActivationHtml(tag) {
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
     .card { max-width: 440px; margin: 20px auto; background: #1e293b; padding: 24px; border-radius: 16px; }
-    input, textarea, select { width: 100%; padding: 12px; margin: 8px 0 16px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
+    input, textarea { width: 100%; padding: 12px; margin: 8px 0 16px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
     button { width: 100%; padding: 14px; background: #10b981; color: #052e16; font-weight: 700; border: none; border-radius: 10px; font-size: 16px; cursor: pointer; }
     label { font-size: 14px; color: #cbd5e1; }
     .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin-bottom: 16px; }
@@ -53,14 +53,14 @@ function renderActivationHtml(tag) {
     <form id="activateForm">
       <label>Your First Name (shown to finder)</label>
       <input type="text" name="firstName" placeholder="e.g., Sufiyan" required maxlength="40" />
-      <label>Your Telegram Chat ID (from @userinfobot)</label>
-      <input type="text" name="whatsapp" placeholder="e.g., 1158736652" required />
+      <label>Your WhatsApp Number (10 digits — kept private)</label>
+      <input type="tel" name="whatsapp" placeholder="e.g., 9876543210" required maxlength="15" />
       <label>Friendly Return Note</label>
       <textarea name="returnNote" rows="3">Hi! Thanks for finding my item. Please drop a quick message so we can arrange pickup—happy to offer a thank-you treat!</textarea>
       <input type="hidden" name="privacyMode" value="MASKED" />
       <div class="consent">
         <input type="checkbox" id="dpdp" required />
-        <label for="dpdp">I consent to ClearTagg storing my contact ID solely to deliver lost-and-found alerts under India's DPDP Act (18+ / Parent or Guardian).</label>
+        <label for="dpdp">I consent to ClearTagg storing my WhatsApp number solely to deliver anonymous lost-and-found alerts under India's DPDP Act.</label>
       </div>
       <button type="submit">Activate All Tags in Pack</button>
     </form>
@@ -116,8 +116,8 @@ function renderFinderHtml(tag) {
     <p style="margin:0;color:#64748b;">Belongs to <strong>${escapeHtml(tag.owner_first_name)}</strong></p>
     <div class="note">"${escapeHtml(tag.return_note)}"</div>
     <form id="finderForm">
-      <label style="font-size:13px;font-weight:600;">Your Name or Contact Note (kept private until shared)</label>
-      <input type="text" name="finderWhatsapp" placeholder="e.g., Rahul (at Main Gate)" required />
+      <label style="font-size:13px;font-weight:600;">Your WhatsApp Number (10 digits — hidden from owner)</label>
+      <input type="tel" name="finderWhatsapp" placeholder="e.g., 9876543210" required maxlength="15" />
       <label style="font-size:13px;font-weight:600;">Where did you find it?</label>
       <textarea name="message" rows="2" placeholder="e.g., Found near cafeteria table 4" required></textarea>
       <button class="btn" type="submit">Notify Owner Anonymously</button>
