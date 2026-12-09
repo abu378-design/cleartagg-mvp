@@ -24,17 +24,18 @@ export async function onRequestPost({ request, env }) {
   }
 
   const tag = rows[0];
-  if (tag.last_alert_at) {
-    const elapsedMins = (Date.now() - new Date(tag.last_alert_at).getTime()) / 60000;
-    if (elapsedMins < 60) {
-      return Response.json(
-        { error: `Owner was already notified recently. Please wait ${Math.ceil(60 - elapsedMins)} mins.` },
-        { status: 429 }
-      );
-    }
-  }
-
   const alias = `Finder #${Math.floor(10 + Math.random() * 89)}`;
+  const alertText = `ClearTagg Alert (${tag.item_label}): ${alias} says "${message.trim()}". Reply to this message to chat anonymously (your number stays hidden), or reply BLOCK to ignore.`;
+
+  try {
+    await sendWhatsAppAlert(env, {
+      to: tag.owner_whatsapp,
+      fallbackText: alertText,
+    });
+  } catch (err) {
+    const errMsg = err?.message ? err.message : String(err);
+    return Response.json({ error: errMsg }, { status: 502 });
+  }
 
   await sbFetch(env, "relay_sessions", {
     method: "POST",
@@ -49,13 +50,6 @@ export async function onRequestPost({ request, env }) {
   await sbFetch(env, `tags?token=eq.${tag.token}`, {
     method: "PATCH",
     body: JSON.stringify({ last_alert_at: new Date().toISOString() }),
-  });
-
-  const alertText = `ClearTagg Alert (${tag.item_label}): ${alias} says "${message.trim()}". Reply to this message to chat anonymously (your number stays hidden), or reply BLOCK to ignore.`;
-
-  await sendWhatsAppAlert(env, {
-    to: tag.owner_whatsapp,
-    fallbackText: alertText,
   });
 
   return Response.json({
