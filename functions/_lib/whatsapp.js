@@ -2,8 +2,12 @@ export async function sendWhatsAppAlert(env, { to, fallbackText }) {
   const cleanPhone = String(to).replace(/\D/g, "");
   const recipient = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
 
-  const fromNumber = env.TWILIO_WHATSAPP_FROM ? env.TWILIO_WHATSAPP_FROM : "whatsapp:+17372508034";
-  const contentSid = env.TWILIO_CONTENT_SID ? env.TWILIO_CONTENT_SID : "HXb5b62575e6e4ff6129ad7c8efe1f983e";
+  const rawFrom = env.TWILIO_WHATSAPP_FROM ? String(env.TWILIO_WHATSAPP_FROM).trim() : "";
+  const fromNumber = rawFrom ? rawFrom : "whatsapp:+17372508034";
+
+  const rawSid = env.TWILIO_CONTENT_SID ? String(env.TWILIO_CONTENT_SID).trim() : "";
+  const contentSid = rawSid ? rawSid : "HXb5b62575e6e4ff6129ad7c8efe1f983e";
+
   const auth = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
 
   const params = new URLSearchParams();
@@ -33,7 +37,7 @@ export async function sendWhatsAppAlert(env, { to, fallbackText }) {
   const data = await res.json();
   if (!res.ok) {
     const errMsg = data.message ? data.message : JSON.stringify(data);
-    throw new Error(`Twilio error (${res.status}): ${errMsg}`);
+    throw new Error(`Twilio error (${res.status}) [SID=${contentSid}]: ${errMsg}`);
   }
   return data;
 }
